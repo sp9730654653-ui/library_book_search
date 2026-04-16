@@ -1,0 +1,406 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>City Central Library</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <style>
+    .book-card {
+      transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+      min-width: 340px;
+    }
+    .book-card:hover {
+      transform: translateY(-12px) scale(1.03);
+      box-shadow: 0 30px 60px -15px rgb(0 0 0 / 0.15);
+    }
+    .active-tab {
+      background-color: #006aff;
+      color: white;
+      border-color: #006aff;
+    }
+  </style>
+</head>
+<body class="bg-gradient-to-br from-indigo-50 to-purple-50 min-h-screen">
+
+  <div class="max-w-7xl mx-auto px-6 py-8">
+
+    <div class="flex items-center justify-between mb-10">
+      <div class="flex items-center gap-3">
+        <i class="fas fa-book-open text-5xl text-indigo-600"></i>
+        <h1 class="text-4xl font-bold text-gray-800">City Central Library</h1>
+      </div>
+      
+      <button id="loginBtn" onclick="handleLoginButtonClick()" 
+              class="flex items-center gap-2 px-6 py-3 bg-indigo-600 hover:bg-indigo-700 text-white rounded-2xl font-medium transition">
+        <i class="fas fa-user"></i> 
+        <span id="loginBtnText">Student Login</span>
+      </button>
+    </div>
+
+    <div class="bg-white rounded-3xl shadow p-5 mb-10 flex flex-wrap items-center gap-4">
+      <div class="flex-1 min-w-[260px]">
+        <div class="relative">
+          <input type="text" id="searchInput" placeholder="Search books by title or author..."
+                 class="w-full px-5 py-3.5 text-base border border-gray-200 rounded-3xl focus:outline-none focus:border-indigo-500 bg-gray-50"
+                 onkeyup="searchBooks()">
+          <i class="fas fa-search absolute right-5 top-1/2 -translate-y-1/2 text-gray-400"></i>
+        </div>
+      </div>
+
+      <select id="departmentFilter" onchange="searchBooks()" class="px-5 py-3.5 border border-gray-200 rounded-3xl focus:outline-none bg-gray-50 text-base">
+        <option value="">All Departments</option>
+        <option value="Computer">Computer Engg</option>
+        <option value="Mechanical">Mechanical Engg</option>
+        <option value="AI">AI & DS</option>
+        <option value="ENTC">ENTC</option>
+        <option value="IT">IT</option>
+        <option value="Civil">Civil Engg</option>
+      </select>
+
+      <select id="categoryFilter" onchange="searchBooks()" class="px-5 py-3.5 border border-gray-200 rounded-3xl focus:outline-none bg-gray-50 text-base">
+        <option value="">All Categories</option>
+        <option value="Fiction">Fiction</option>
+        <option value="Self-Help">Self-Help</option>
+        <option value="Mystery">Mystery</option>
+        <option value="Biography">Biography</option>
+        <option value="Science Fiction">Science Fiction</option>
+        <option value="Fantasy">Fantasy</option>
+        <option value="Engineering">Engineering</option>
+      </select>
+
+      <button onclick="showAllBooks()" id="allBtn" class="active-tab flex items-center gap-2 px-6 py-3.5 rounded-2xl font-medium">
+        <i class="fas fa-book"></i> All Books
+      </button>
+
+      <button onclick="showMostBorrowed()" id="borrowedBtn" class="flex items-center gap-2 px-6 py-3.5 rounded-2xl font-medium border border-gray-300 hover:border-indigo-400">
+        <i class="fas fa-fire text-orange-500"></i> Most Borrowed
+      </button>
+
+      <button onclick="toggleHistory()" class="flex items-center gap-2 px-6 py-3.5 rounded-2xl font-medium border border-gray-300 hover:border-purple-400">
+        <i class="fas fa-history text-purple-600"></i> History
+      </button>
+    </div>
+
+    <div id="historySection" class="hidden bg-white rounded-3xl shadow p-6 mb-10">
+      <div class="flex justify-between items-center mb-4">
+        <h3 class="font-semibold text-lg flex items-center gap-2">
+          <i class="fas fa-history text-purple-600"></i> Recent Searches
+        </h3>
+        <button onclick="clearHistory()" class="text-red-500 text-sm hover:underline">Clear All</button>
+      </div>
+      <div id="historyContainer" class="flex flex-wrap gap-3"></div>
+    </div>
+
+    <div class="flex justify-between items-center mb-8">
+      <h2 id="sectionTitle" class="text-3xl font-semibold text-gray-800">All Books</h2>
+      <p id="resultsCount" class="text-gray-600 font-medium">Showing 67 books</p>
+    </div>
+
+    <div id="booksGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8"></div>
+
+    <div id="noResults" class="hidden text-center py-20">
+      <i class="fas fa-book-open text-6xl text-gray-300"></i>
+      <p class="text-xl text-gray-500 mt-4">No books found</p>
+    </div>
+  </div>
+
+  <div id="loginModal" class="hidden fixed inset-0 bg-black/60 flex items-center justify-center z-50">
+    <div class="bg-white rounded-3xl p-8 w-full max-w-md mx-4">
+      <h3 class="text-2xl font-bold mb-6 text-center">Student Login</h3>
+      <input id="studentName" type="text" placeholder="Enter Your Full Name" 
+             class="w-full px-5 py-4 border border-gray-300 rounded-2xl mb-4 focus:outline-none focus:border-indigo-500">
+      <input id="studentId" type="text" placeholder="Student ID / ERP ID" 
+             class="w-full px-5 py-4 border border-gray-300 rounded-2xl mb-4 focus:outline-none focus:border-indigo-500">
+      <input id="password" type="password" placeholder="Password" 
+             class="w-full px-5 py-4 border border-gray-300 rounded-2xl mb-6 focus:outline-none focus:border-indigo-500">
+      <button onclick="login()" class="w-full py-4 bg-indigo-600 hover:bg-indigo-700 text-white rounded-2xl font-medium">Login</button>
+      <button onclick="hideLoginModal()" class="mt-4 w-full py-4 text-gray-500 hover:text-gray-700">Cancel</button>
+    </div>
+  </div>
+
+  <script>
+    const books = [ 
+      {id:1, title:"Digital Design and Computer Architecture", author:"David Harris", category:"Engineering", year:2021, status:"Available", mode:"Both", mood:null, dept:"Computer"},
+      {id:2, title:"Computer Organization and Architecture", author:"William Stallings", category:"Engineering", year:2019, status:"Available", mode:"Both", mood:null, dept:"Computer"},
+      {id:3, title:"Operating System Concepts", author:"Silberschatz, Galvin, Gagne", category:"Engineering", year:2018, status:"Available", mode:"Online", mood:null, dept:"IT"},
+      {id:4, title:"Database System Concepts", author:"Abraham Silberschatz", category:"Engineering", year:2020, status:"Available", mode:"Both", mood:null, dept:"IT"},
+      {id:5, title:"Computer Networks", author:"Andrew S. Tanenbaum", category:"Engineering", year:2017, status:"Available", mode:"Online", mood:null, dept:"Computer"},
+      {id:6, title:"Artificial Intelligence: A Modern Approach", author:"Stuart Russell & Peter Norvig", category:"Engineering", year:2020, status:"Available", mode:"Both", mood:null, dept:"AI"},
+      {id:7, title:"Hands-On Machine Learning with Scikit-Learn, Keras, and TensorFlow", author:"Aurélien Géron", category:"Engineering", year:2022, status:"Available", mode:"Online", mood:null, dept:"AI"},
+      {id:8, title:"Deep Learning", author:"Ian Goodfellow et al.", category:"Engineering", year:2016, status:"Available", mode:"Online", mood:null, dept:"AI"},
+      {id:9, title:"Shigley's Mechanical Engineering Design", author:"Richard G. Budynas", category:"Engineering", year:2020, status:"Available", mode:"Offline", mood:null, dept:"Mechanical"},
+      {id:10, title:"Fluid Mechanics: Fundamentals and Applications", author:"Yunus A. Cengel", category:"Engineering", year:2017, status:"Available", mode:"Offline", mood:null, dept:"Mechanical"},
+      {id:11, title:"Strength of Materials", author:"R.K. Bansal", category:"Engineering", year:2018, status:"Available", mode:"Both", mood:null, dept:"Mechanical"},
+      {id:12, title:"Theory of Machines", author:"S.S. Rattan", category:"Engineering", year:2019, status:"Available", mode:"Offline", mood:null, dept:"Mechanical"},
+      {id:13, title:"The Art of Electronics", author:"Paul Horowitz", category:"Engineering", year:2015, status:"Available", mode:"Online", mood:null, dept:"ENTC"},
+      {id:14, title:"Microelectronic Circuits", author:"Sedra & Smith", category:"Engineering", year:2020, status:"Available", mode:"Both", mood:null, dept:"ENTC"},
+      {id:15, title:"Digital Signal Processing", author:"Oppenheim & Schafer", category:"Engineering", year:2016, status:"Available", mode:"Online", mood:null, dept:"ENTC"},
+      {id:16, title:"Structural Analysis", author:"Russell C. Hibbeler", category:"Engineering", year:2018, status:"Available", mode:"Both", mood:null, dept:"Civil"},
+      {id:17, title:"Strength of Materials", author:"R.K. Bansal", category:"Engineering", year:2018, status:"Available", mode:"Both", mood:null, dept:"Civil"},
+      {id:18, title:"Surveying", author:"B.C. Punmia", category:"Engineering", year:2019, status:"Available", mode:"Offline", mood:null, dept:"Civil"},
+      {id:19, title:"Concrete Technology", author:"M.S. Shetty", category:"Engineering", year:2018, status:"Available", mode:"Offline", mood:null, dept:"Civil"},
+      {id:20, title:"The Midnight Library", author:"Matt Haig", category:"Fiction", year:2020, status:"Available", mode:"Both", mood:"thoughtful", dept:"Computer"},
+      {id:21, title:"Atomic Habits", author:"James Clear", category:"Self-Help", year:2018, status:"Available", mode:"Online", mood:"mindblowing", dept:"AI"},
+      {id:22, title:"The Silent Patient", author:"Alex Michaelides", category:"Mystery", year:2019, status:"Borrowed", mode:"Offline", mood:"cozy", dept:"Computer"},
+      {id:23, title:"Educated", author:"Tara Westover", category:"Biography", year:2018, status:"Available", mode:"Both", mood:"thoughtful", dept:"Mechanical"},
+      {id:24, title:"Dune", author:"Frank Herbert", category:"Science Fiction", year:1965, status:"Borrowed", mode:"Offline", mood:"adventurous", dept:"AI"},
+      {id:25, title:"The Alchemist", author:"Paulo Coelho", category:"Fiction", year:1988, status:"Available", mode:"Online", mood:"heartwarming", dept:"IT"},
+      {id:26, title:"Sapiens", author:"Yuval Noah Harari", category:"Non-Fiction", year:2014, status:"Available", mode:"Offline", mood:"mindblowing", dept:"Civil"},
+      {id:27, title:"Project Hail Mary", author:"Andy Weir", category:"Science Fiction", year:2021, status:"Borrowed", mode:"Online", mood:"adventurous", dept:"ENTC"},
+      {id:28, title:"The Great Gatsby", author:"F. Scott Fitzgerald", category:"Classic", year:1925, status:"Available", mode:"Offline", mood:"thoughtful", dept:"Computer"},
+      {id:29, title:"To Kill a Mockingbird", author:"Harper Lee", category:"Classic", year:1960, status:"Borrowed", mode:"Offline", mood:"thoughtful", dept:"IT"},
+      {id:30, title:"1984", author:"George Orwell", category:"Fiction", year:1949, status:"Borrowed", mode:"Online", mood:"mindblowing", dept:"AI"},
+      {id:31, title:"Pride and Prejudice", author:"Jane Austen", category:"Romance", year:1813, status:"Available", mode:"Offline", mood:"heartwarming", dept:"Mechanical"},
+      {id:32, title:"The Hobbit", author:"J.R.R. Tolkien", category:"Fantasy", year:1937, status:"Available", mode:"Online", mood:"adventurous", dept:"Civil"},
+      {id:33, title:"Harry Potter and the Philosopher's Stone", author:"J.K. Rowling", category:"Fantasy", year:1997, status:"Borrowed", mode:"Offline", mood:"adventurous", dept:"Computer"},
+      {id:34, title:"Rich Dad Poor Dad", author:"Robert Kiyosaki", category:"Finance", year:1997, status:"Available", mode:"Online", mood:"mindblowing", dept:"IT"},
+      {id:35, title:"The Psychology of Money", author:"Morgan Housel", category:"Finance", year:2020, status:"Borrowed", mode:"Offline", mood:"thoughtful", dept:"Mechanical"},
+      {id:36, title:"Thinking, Fast and Slow", author:"Daniel Kahneman", category:"Psychology", year:2011, status:"Available", mode:"Online", mood:"mindblowing", dept:"AI"},
+      {id:37, title:"The Catcher in the Rye", author:"J.D. Salinger", category:"Classic", year:1951, status:"Available", mode:"Offline", mood:"thoughtful", dept:"ENTC"},
+      {id:38, title:"The Lord of the Rings", author:"J.R.R. Tolkien", category:"Fantasy", year:1954, status:"Borrowed", mode:"Online", mood:"adventurous", dept:"Civil"},
+      {id:39, title:"The Power of Habit", author:"Charles Duhigg", category:"Self-Help", year:2012, status:"Available", mode:"Offline", mood:"mindblowing", dept:"Computer"},
+      {id:40, title:"The Da Vinci Code", author:"Dan Brown", category:"Mystery", year:2003, status:"Available", mode:"Online", mood:"cozy", dept:"IT"},
+      {id:41, title:"The Name of the Wind", author:"Patrick Rothfuss", category:"Fantasy", year:2007, status:"Available", mode:"Offline", mood:"adventurous", dept:"Mechanical"},
+      {id:42, title:"The Kite Runner", author:"Khaled Hosseini", category:"Fiction", year:2003, status:"Available", mode:"Online", mood:"heartwarming", dept:"AI"},
+      {id:43, title:"The Fault in Our Stars", author:"John Green", category:"Romance", year:2012, status:"Available", mode:"Offline", mood:"heartwarming", dept:"ENTC"},
+      {id:44, title:"The Seven Husbands of Evelyn Hugo", author:"Taylor Jenkins Reid", category:"Fiction", year:2017, status:"Available", mode:"Online", mood:"thoughtful", dept:"Civil"},
+      {id:45, title:"It Ends With Us", author:"Colleen Hoover", category:"Romance", year:2016, status:"Borrowed", mode:"Offline", mood:"heartwarming", dept:"Computer"},
+      {id:46, title:"Circe", author:"Madeline Miller", category:"Fantasy", year:2018, status:"Borrowed", mode:"Online", mood:"thoughtful", dept:"Mechanical"},
+      {id:47, title:"The Subtle Art", author:"Mark Manson", category:"Self-Help", year:2016, status:"Available", mode:"Online", mood:"mindblowing", dept:"AI"}
+    ];
+
+    let searchHistory = [];
+    let currentView = "all";
+    let isLoggedIn = false;
+    let currentUser = "";
+    let historyVisible = false;
+
+    function renderBooks(filteredBooks) {
+      const grid = document.getElementById('booksGrid');
+      grid.innerHTML = "";
+
+      if (filteredBooks.length === 0) {
+        document.getElementById('noResults').classList.remove('hidden');
+        document.getElementById('resultsCount').textContent = 'Showing 0 books';
+        return;
+      }
+
+      document.getElementById('noResults').classList.add('hidden');
+
+      filteredBooks.forEach(book => {
+        const card = document.createElement('div');
+        card.className = 'book-card bg-white rounded-3xl overflow-hidden shadow';
+
+        let actionButtons = '';
+        if (book.mode === "Both") {
+          actionButtons = `<div class="mt-4 grid grid-cols-2 gap-3">
+            <button onclick="readOnline('${book.title}')" class="py-3 bg-blue-600 hover:bg-blue-700 text-white font-medium rounded-2xl transition">📖 Read Online</button>
+            <button onclick="visitLibrary('${book.title}')" class="py-3 bg-orange-500 hover:bg-orange-600 text-white font-medium rounded-2xl transition">🏛️ Visit Library</button>
+          </div>`;
+        } else if (book.mode === "Online") {
+          actionButtons = `<div class="mt-4"><button onclick="readOnline('${book.title}')" class="w-full py-3 bg-blue-600 hover:bg-blue-700 text-white font-medium rounded-2xl transition">📖 Read Online</button></div>`;
+        } else {
+          actionButtons = `<div class="mt-4"><button onclick="visitLibrary('${book.title}')" class="w-full py-3 bg-orange-500 hover:bg-orange-600 text-white font-medium rounded-2xl transition">🏛️ Visit Library</button></div>`;
+        }
+
+        card.innerHTML = `
+          <div class="h-56 bg-gradient-to-br from-indigo-100 to-purple-100 flex items-center justify-center">
+            <i class="fas fa-book text-7xl text-indigo-300"></i>
+          </div>
+          <div class="p-8">
+            <h3 onclick="selectBook('${book.title}')" class="font-semibold text-xl cursor-pointer hover:text-indigo-600 line-clamp-2">${book.title}</h3>
+            <p class="text-gray-600 mt-2">${book.author}</p>
+            <div class="mt-5 flex gap-2">
+              <span class="text-xs bg-indigo-100 text-indigo-700 px-4 py-1.5 rounded-full">${book.category}</span>
+              <span class="text-xs bg-gray-100 text-gray-600 px-4 py-1.5 rounded-full">${book.year}</span>
+            </div>
+            <div class="mt-5 text-sm font-medium">
+              ${book.mode === "Both" ? `<span class="text-purple-600 flex items-center gap-1"><i class="fas fa-exchange-alt"></i> Online + Offline</span>` : 
+                book.mode === "Online" ? `<span class="text-blue-600 flex items-center gap-1"><i class="fas fa-globe"></i> Online</span>` : 
+                `<span class="text-orange-600 flex items-center gap-1"><i class="fas fa-building"></i> Offline</span>`}
+            </div>
+            <div class="mt-8 flex justify-between items-center gap-3">
+              <span class="px-5 py-2.5 text-sm font-medium rounded-2xl ${book.status === 'Available' ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700'}">
+                ${book.status}
+              </span>
+              <div class="flex gap-3">
+                <button onclick="borrowBook('${book.title}')" class="px-7 py-3 bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-medium rounded-2xl transition">Borrow Now</button>
+              </div>
+            </div>
+            ${actionButtons}
+          </div>
+        `;
+        grid.appendChild(card);
+      });
+
+      document.getElementById('resultsCount').textContent = `Showing ${filteredBooks.length} books`;
+    }
+
+    function showAllBooks() {
+      currentView = "all";
+      document.getElementById('allBtn').classList.add('active-tab');
+      document.getElementById('borrowedBtn').classList.remove('active-tab');
+      document.getElementById('sectionTitle').textContent = "All Books";
+      searchBooks();
+    }
+
+    function showMostBorrowed() {
+      currentView = "borrowed";
+      document.getElementById('borrowedBtn').classList.add('active-tab');
+      document.getElementById('allBtn').classList.remove('active-tab');
+      document.getElementById('sectionTitle').textContent = "Most Borrowed Books";
+      renderBooks(books.filter(b => b.status === "Borrowed"));
+    }
+
+    function searchBooks() {
+      const term = document.getElementById('searchInput').value.toLowerCase().trim();
+      const category = document.getElementById('categoryFilter').value;
+      const dept = document.getElementById('departmentFilter').value;
+
+      let filtered = books.filter(book => 
+        (book.title.toLowerCase().includes(term) || book.author.toLowerCase().includes(term)) &&
+        (category === "" || book.category === category) &&
+        (dept === "" || book.dept === dept)
+      );
+
+      if (currentView === "borrowed") filtered = filtered.filter(book => book.status === "Borrowed");
+
+      renderBooks(filtered);
+    }
+
+    function selectBook(title) {
+      document.getElementById('searchInput').value = title;
+      searchBooks();
+      addToHistory(title);
+    }
+
+    function addToHistory(title) {
+      if (!title) return;
+      searchHistory = searchHistory.filter(item => item !== title);
+      searchHistory.unshift(title);
+      if (searchHistory.length > 8) searchHistory.pop();
+      renderHistory();
+      localStorage.setItem("librarySearchHistory", JSON.stringify(searchHistory));
+    }
+
+    function renderHistory() {
+      const container = document.getElementById('historyContainer');
+      container.innerHTML = '';
+
+      if (searchHistory.length === 0) {
+        container.innerHTML = '<p class="text-gray-500 text-sm italic">No recent searches yet</p>';
+        return;
+      }
+
+      searchHistory.forEach(title => {
+        const chip = document.createElement('div');
+        chip.className = "px-5 py-2.5 bg-white border border-gray-200 rounded-3xl text-sm cursor-pointer shadow-sm hover:border-purple-400 transition";
+        chip.textContent = title;
+        chip.onclick = () => {
+          document.getElementById('searchInput').value = title;
+          searchBooks();
+        };
+        container.appendChild(chip);
+      });
+    }
+
+    function clearHistory() {
+      if (confirm("Clear all recent searches?")) {
+        searchHistory = [];
+        localStorage.removeItem("librarySearchHistory");
+        renderHistory();
+      }
+    }
+
+    function toggleHistory() {
+      historyVisible = !historyVisible;
+      document.getElementById('historySection').classList.toggle('hidden', !historyVisible);
+    }
+
+    function borrowBook(title) {
+      if (!isLoggedIn) {
+        alert("Please login first to borrow a book.");
+        showLoginModal();
+        return;
+      }
+      alert(`✅ You borrowed "${title}" successfully!\nBook issued to: ${currentUser}`);
+    }
+
+    function readOnline(title) {
+      alert(`📖 Opening "${title}" in Online Reader...`);
+    }
+
+    function visitLibrary(title) {
+      alert(`🏛️ "${title}" is available in Offline mode.\nReturn within 14 days.`);
+    }
+
+    function showLoginModal() {
+      document.getElementById('loginModal').classList.remove('hidden');
+      document.getElementById('studentName').value = "";
+      document.getElementById('studentId').value = "";
+      document.getElementById('password').value = "";
+    }
+
+    function hideLoginModal() {
+      document.getElementById('loginModal').classList.add('hidden');
+    }
+
+    function login() {
+      const name = document.getElementById('studentName').value.trim();
+      if (name === "") {
+        alert("Please enter your name");
+        return;
+      }
+      currentUser = name;
+      isLoggedIn = true;
+      hideLoginModal();
+      alert(`Login Successful!\nWelcome, ${currentUser}`);
+      updateLoginButton();
+    }
+
+    function updateLoginButton() {
+      const loginBtnText = document.getElementById('loginBtnText');
+      const loginBtn = document.getElementById('loginBtn');
+
+      if (isLoggedIn && currentUser) {
+        loginBtnText.innerHTML = `👤 ${currentUser}`;
+        loginBtn.classList.remove('bg-indigo-600', 'hover:bg-indigo-700');
+        loginBtn.classList.add('bg-emerald-600', 'hover:bg-emerald-700');
+      } else {
+        loginBtnText.innerHTML = `<i class="fas fa-user"></i> Student Login`;
+        loginBtn.classList.remove('bg-emerald-600', 'hover:bg-emerald-700');
+        loginBtn.classList.add('bg-indigo-600', 'hover:bg-indigo-700');
+      }
+    }
+
+    function logout() {
+      if (confirm(`Logout ${currentUser}?`)) {
+        isLoggedIn = false;
+        currentUser = "";
+        updateLoginButton();
+        alert("You have been logged out.");
+      }
+    }
+
+    function handleLoginButtonClick() {
+      if (isLoggedIn) {
+        logout();
+      } else {
+        showLoginModal();
+      }
+    }
+
+    window.onload = () => {
+      const saved = localStorage.getItem("librarySearchHistory");
+      if (saved) searchHistory = JSON.parse(saved);
+
+      renderHistory();   
+      showAllBooks();
+      updateLoginButton();   
+    };
+    
+  </script>
+</body>
+</html>
